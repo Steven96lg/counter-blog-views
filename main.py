@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 app = FastAPI()
-visits = 0
+visits = {} 
 
 origins = [
     "http://localhost:4321",
@@ -11,13 +12,29 @@ origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-     allow_credentials=True,  # Si usas cookies o auth
-    allow_methods=["*"],  # Permite todos los métodos: GET, POST, PUT, DELETE...
-    allow_headers=["*"],  # Permite todos los headers (Content-Type, Authorization, etc.)
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-@app.get("/visit")
-def visit():
+class VisitData(BaseModel):
+    visits: str  # Ejemplo: "/blog/mi-post"
+
+@app.post("/visit")
+def visit(data: VisitData):
     global visits
-    visits += 1
+    pathname = data.visits
+
+    # ✅ Si el pathname ya existe, incrementa; si no, empieza en 1
+    visits[pathname] = visits.get(pathname, 0) + 1
+
+    return {
+        "message": "Visit recorded",
+        "path": pathname,
+        "count": visits[pathname],
+    }
+
+@app.get("/get-visits")
+def get_visit():
+    global visits
     return {"visits": visits}
